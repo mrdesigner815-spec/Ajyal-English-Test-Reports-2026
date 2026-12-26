@@ -28,6 +28,7 @@ const num=s=>{const v=parseFloat(String(s).replace(/[^\d.\-]/g,''));return isFin
 function category(label,skill){const s=(label+' '+(skill||'')).toLowerCase();
  if(/read/.test(s))return 'Reading';if(/spell|orthograph/.test(s))return 'Spelling';if(/writ|composition|rearrange|build the sentence|sentence order/.test(s))return 'Writing';
  if(/grammar|correct the mistake|mistakes/.test(s))return 'Grammar';if(/vocab|match|words to pictures/.test(s))return 'Vocabulary';if(/general|communicat|respon|everyday/.test(s))return 'Communication';return 'Other'}
+const PROG=/تغير|تطور|تقدم|progress|change|قارن|مقارنه|الفترتين|فترتين|الفرق/;
 const CATS=['Reading','Vocabulary','Grammar','Writing','Spelling','Communication'];
 
 function p1Student(c,i){
@@ -78,7 +79,7 @@ function mapOf(c){if(MAPS[c])return MAPS[c];const L2=list(c,2),L1=list(c,1),pair
  return MAPS[c]={m21,m12}}
 function bestOther(name,c,p){// p = the period to look in; name must be from the other period
  const M=mapOf(c),from=p===1?list(c,2):list(c,1),s=from.find(x=>x.name===name);if(!s)return null;const j=p===1?M.m21[s.i]:M.m12[s.i];return j?list(c,p).find(x=>x.i===j)||null:null}
-const STOP=new Set(['تقرير','report','for','of','the','from','to','من','الي','الى','عن','في','على','علي','عايز','عاوز','اعمل','اعملي','اعرض','وريني','هات','طالب','الطالب','للطالب','student','فتره','الفتره','للفتره','و','مع','ركز','قارن','مقارنه','بين','ولي','امر','الامر','parent','رساله','لولي','اختبار','الاختبار','test','period','الفترتين','فترتين','الاولي','الاول','اولي','first','الثانيه','الثاني','ثانيه','second','فصل','الفصل','لفصل','class','كلاس','تحليل','ده','دا','دي','اللي','كل','بالانجليزي','pdf','مين','محتاج','محتاجين','دعم','ضعاف','الضعاف','ضعيف','افضل','الاوائل','اوائل','المتفوقين','top','best','support','طلاب','الطلاب','both','compare','progress','تقدم','مستوي','مستوى','درجات','نتيجه','نتايج','نتائج','بتاع','بتاعه','لـ','ل','يا','لو','سمحت','please','مفصل','تفصيلي','بالتفصيل','تفصيل','كامل','detailed','full','detail','عن']);
+const STOP=new Set(['تقرير','report','for','of','the','from','to','من','الي','الى','عن','في','على','علي','عايز','عاوز','اعمل','اعملي','اعرض','وريني','هات','طالب','الطالب','للطالب','student','فتره','الفتره','للفتره','و','مع','ركز','قارن','مقارنه','بين','ولي','امر','الامر','parent','رساله','لولي','اختبار','الاختبار','test','period','الفترتين','فترتين','الاولي','الاول','اولي','first','الثانيه','الثاني','ثانيه','second','فصل','الفصل','لفصل','class','كلاس','تحليل','ده','دا','دي','اللي','كل','بالانجليزي','pdf','مين','محتاج','محتاجين','دعم','ضعاف','الضعاف','ضعيف','افضل','الاوائل','اوائل','المتفوقين','top','best','support','طلاب','الطلاب','both','compare','progress','تقدم','مستوي','مستوى','درجات','نتيجه','نتايج','نتائج','بتاع','بتاعه','لـ','ل','يا','لو','سمحت','please','period','periods','vs','versus','change','changes','analysis','between','and','progress','p1','p2','التغير','تغير','والتغير','التطور','تطور','والتطور','التقدم','الفرق','لـ','مفصل','تفصيلي','بالتفصيل','تفصيل','كامل','detailed','full','detail','عن']);
 function classOf(text){const t=nrm(text).replace(/\s+/g,'');const m=/(5|6)(a|b|ا|ب|اي|بي)(?![a-z\u0600-\u06ff])/i.exec(t)||/(5|6)(a|b|ا|ب)/i.exec(t);if(!m)return null;const g=m[1],s=/^(b|ب|بي)$/.test(m[2])?'B':'A';const c=g+s;return CLASSES.includes(c)?c:null}
 function periodOf(text){const t=nrm(text);if(/الفترتين|فترتين|قارن|مقارنه|compare|both|تقدم|progress/.test(t))return 'both';if(/الاولي|الاول\b|اولي|first|p1|period 1|فتره 1|الفتره 1/.test(t))return 1;if(/الثانيه|الثاني\b|ثانيه|second|p2|period 2|فتره 2|الفتره 2/.test(t))return 2;return null}
 function queryTokens(text){return tokens(text).filter(w=>!STOP.has(w)&&!/^\d+$/.test(w)&&!/^(5|6)(a|b|ا|ب)$/.test(w)&&!['a','b','ا','ب','بي','اي'].includes(w)&&w.length>1).map(w=>w.length>3&&/^[وبل]/.test(w)&&/[\u0600-\u06ff]/.test(w)?w:w)}
@@ -221,8 +222,9 @@ function studentReport(m,p,opt){
   if(cmp)charts.cmp=barSVG(cmp.items.map(x=>({label:x.short,values:[x.p1,x.p2]})),[{name:'First Period',color:CP1},{name:'Second Period',color:C1}],'First and Second Period by test');
   charts.secs=hbarSVG(s.secs.map(x=>({label:x.test+' · '+x.label,pct:x.pct})),'Score by question');
  }
- const D=opt.detail?detailOf(m,p,s,K):null;if(D)charts.cmp=null;
- return {kind:'student',s,p,K,pos,P,tips,cmp,charts,opt,D,c:m.c,title:nm,sub:`Class ${m.c} · ${PERIOD_NAME[p]} · First Term${D?' · Detailed report':''}`};
+ const D=(opt.detail||opt.progress)?detailOf(m,p,s,K):null;if(D)charts.cmp=null;
+ if(opt.progress&&!opt.detail){for(const k in charts)delete charts[k];const keep=P.filter(x=>/^In the |^Compared with|^No |^In the Second/.test(x));P.length=0;P.push(...keep)}
+ return {kind:'student',s,p,K,pos,P,tips,cmp,charts,opt,D,c:m.c,title:nm,sub:opt.progress&&!opt.detail?`Class ${m.c} · Period 1 vs Period 2 Progress & Change Analysis`:`Class ${m.c} · ${PERIOD_NAME[p]} · First Term${D?' · Detailed report':''}`};
 }
 function classReport(c,p,opt){
  const K=classStats(c,p);const P=[];
@@ -247,6 +249,23 @@ function classReport(c,p,opt){
  }
  return {kind:'class',K,p,P,tips,top,sup,cmp,charts,opt,c,title:'Class '+c,sub:`${PERIOD_NAME[p]} · First Term · Class analysis`};
 }
+function classProgress(c){
+ const L=list(c,2),rows=[];L.forEach(s=>{const g=progressOf({c,i2:s.i});if(g&&!g.none&&g.odp!=null)rows.push({name:s.name,ov1:g.ov1,ov2:g.ov2,odp:g.odp,odm:g.odm,otrend:g.otrend,g})});
+ const tests=(L.find(s=>s.tests.length)||{tests:[]}).tests.map(t=>t.short);
+ const per=tests.map((t,k)=>{const pr=L.map(s=>{const g=progressOf({c,i2:s.i});const x=g&&g.items&&g.items[k];return x&&x.p1p!=null&&x.p2p!=null?x:null}).filter(Boolean);return {short:t,n:pr.length,p1:mean(pr.map(x=>x.p1p)),p2:mean(pr.map(x=>x.p2p))}});
+ const ov1=mean(rows.map(r=>r.ov1)),ov2=mean(rows.map(r=>r.ov2)),odp=ov1!=null&&ov2!=null?ov2-ov1:null;
+ const up=rows.filter(r=>r.otrend==='up').sort((a,b)=>b.odp-a.odp),dn=rows.filter(r=>r.otrend==='down').sort((a,b)=>a.odp-b.odp),eq=rows.filter(r=>r.otrend==='same');
+ const P=[];
+ if(!rows.length)P.push(`No student in Class ${c} has scores in both periods yet, so the change cannot be measured.`);
+ else{P.push(`Class ${c}: ${rows.length} of ${L.length} students have scores in both periods. The class average moved from ${fp(ov1)} in Period 1 to ${fp(ov2)} in Period 2 (${sgn(odp)}).`);
+  P.push(`${up.length} student${up.length===1?'':'s'} progressed, ${dn.length} declined and ${eq.length} stayed the same.`);
+  P.push(per.filter(x=>x.n).map(x=>`${x.short}: ${fp(x.p1)} → ${fp(x.p2)} (${sgn(x.p2-x.p1)}, ${x.n} students)`).join('; ')+'.');
+  if(dn.length)P.push(`Biggest declines: ${listEn(dn.slice(0,5).map(r=>`${r.name} (${sgn(r.odp)})`))}. These students need a short follow-up on the units they found harder.`);
+  if(up.length)P.push(`Biggest progress: ${listEn(up.slice(0,5).map(r=>`${r.name} (${sgn(r.odp)})`))}.`);}
+ const charts={};if(rows.length)charts.bar=barSVG([...per.filter(x=>x.n).map(x=>({label:x.short,values:[x.p1,x.p2]})),{label:'Overall',values:[ov1,ov2]}],[{name:'Period 1 · الأولى',color:CP1},{name:'Period 2 · الثانية',color:C1}],'Class average, Period 1 vs Period 2');
+ rows.sort((a,b)=>b.odp-a.odp);
+ return {kind:'cprog',c,p:2,rows,per,ov1,ov2,odp,up,dn,eq,P,tips:[],charts,opt:{},n:L.length,title:'Class '+c,sub:'Period 1 vs Period 2 Progress & Change Analysis · First Term'};
+}
 function parentMsg(R){
  const s=R.s;if(s.overall==null)return '';const cat=catPct(s.secs),st=CATS.filter((c,k)=>cat[k]!=null&&cat[k]>=80),wk=CATS.filter((c,k)=>cat[k]!=null&&cat[k]<60);
  return `Dear parent of ${s.name},\nWe would like to share your son's results in the English ${PERIOD_NAME[R.p]}: his overall result is ${fp(s.overall)} (${lvl(s.overall)}).${st.length?`\nWe are pleased with his strengths in ${listEn(st)}.`:''}${wk.length?`\nWe kindly ask you to follow up with him at home on ${listEn(wk)}, and we will keep supporting him in class.`:'\nWe wish him continued success.'}\nWith thanks and appreciation,\nMr. Hamada Dife – English Teacher`;
@@ -254,44 +273,48 @@ function parentMsg(R){
 
 /* ---------- report HTML ---------- */
 const reports={};let seq=0;
-function kpis(R){if(R.kind==='student'){const s=R.s;return [['Overall result',fp(s.overall),lvl(s.overall),lvlColor(s.overall)],['Class average',fp(R.K.mean),'same tests','' ],['Rank in class',R.pos>=0?(R.pos+1)+' / '+R.K.rank.length:'—','assessed students','']]}
+function kpis(R){if(R.kind==='cprog')return [['Class change',sgn(R.odp),`${fp(R.ov1)} → ${fp(R.ov2)}`,R.odp==null?'':Math.round(R.odp)>0?'#1f7a4d':Math.round(R.odp)<0?'#b3382c':'#a86a00'],['Progress',String(R.up.length),'students','#1f7a4d'],['Decline',String(R.dn.length),'students','#b3382c'],['Stable',String(R.eq.length),'students','']];
+ if(R.kind==='student'){const s=R.s;return [['Overall result',fp(s.overall),lvl(s.overall),lvlColor(s.overall)],['Class average',fp(R.K.mean),'same tests','' ],['Rank in class',R.pos>=0?(R.pos+1)+' / '+R.K.rank.length:'—','assessed students','']]}
  const K=R.K;return [['Class average',fp(K.mean),lvl(K.mean),lvlColor(K.mean)],['Students assessed',K.assessed+' / '+K.n,'with results',''],['Pass rate',fp(K.pass),TH.pass+'% or more',''],['Below '+TH.atRisk+'%',fp(K.risk),'need support','']]}
 const trCls=t=>t==='up'?'d-up':t==='down'?'d-dn':t==='same'?'d-eq':'';
 const stPill=(dp,t)=>dp==null||t==='none'?'<span class="pill none">No P1/P2 pair</span>':t==='up'?`<span class="pill up">▲ Progress · تقدم <bdi dir="ltr">(${sgn(dp)})</bdi></span>`:t==='down'?`<span class="pill dn">▼ Decline · هبوط <bdi dir="ltr">(${sgn(dp)})</bdi></span>`:'<span class="pill eq">● Stable · ثبات <bdi dir="ltr">(0%)</bdi></span>';
-function detailHTML(R){const D=R.D;let h='';
- h+=`<h3>Results in detail</h3><div class="scroll"><table><thead><tr><th>Test</th><th>Marks earned</th><th>Marks available</th><th>%</th><th>Performance level</th><th>Class average</th><th>z-score</th><th>Percentile rank</th></tr></thead><tbody>${D.results.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${r.earned!=null?fm(r.earned):r.absent?'Absent':'No data'}</td><td class="num">${fm(r.max)}</td><td class="num">${fp(r.pct)}</td><td>${esc(r.level)}</td><td class="num">${fp(r.classMean)}</td><td class="num">${r.z==null?'—':fm(r.z)}</td><td class="num">${fp(r.pr)}</td></tr>`).join('')}</tbody></table></div>`;
+function detailHTML(R){const D=R.D,only=R.opt.progress&&!R.opt.detail;let h='';
+ if(!only)h+=`<h3>Results in detail</h3><div class="scroll"><table><thead><tr><th>Test</th><th>Marks earned</th><th>Marks available</th><th>%</th><th>Performance level</th><th>Class average</th><th>z-score</th><th>Percentile rank</th></tr></thead><tbody>${D.results.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${r.earned!=null?fm(r.earned):r.absent?'Absent':'No data'}</td><td class="num">${fm(r.max)}</td><td class="num">${fp(r.pct)}</td><td>${esc(r.level)}</td><td class="num">${fp(r.classMean)}</td><td class="num">${r.z==null?'—':fm(r.z)}</td><td class="num">${fp(r.pr)}</td></tr>`).join('')}</tbody></table></div>`;
  h+=`<h3>Period 1 vs Period 2 Progress &amp; Change Analysis · تحليل التغير والتطور بين الفترتين</h3>`;
  const P=D.prog;
  if(!P||P.none)h+=`<p class="muted">No First Period Test scores are recorded for this student, so the Period 1 vs Period 2 comparison is not available yet.</p>`;
  else{h+=`<div class="scroll"><table><thead><tr><th>Test</th><th>Period 1 · الأولى</th><th>Period 2 · الثانية</th><th>Mark change</th><th>% change</th><th>Status / الحالة</th></tr></thead><tbody>${P.items.map(x=>`<tr><td>${esc(x.short)}</td><td class="num">${x.p1m!=null?fm(x.p1m)+'/'+fm(x.p1max)+' ('+fp(x.p1p)+')':'No data'}</td><td class="num">${x.p2m!=null?fm(x.p2m)+'/'+fm(x.p2max)+' ('+fp(x.p2p)+')':x.absent?'Absent':'No data'}</td><td class="num ${trCls(x.trend)}">${sgnM(x.dm)}</td><td class="num ${trCls(x.trend)}">${sgn(x.dp)}</td><td>${stPill(x.dp,x.trend)}</td></tr>`).join('')}${P.odp!=null?`<tr style="background:var(--bg)"><td><b>Overall (matched)</b></td><td class="num"><b>${fp(P.ov1)}</b></td><td class="num"><b>${fp(P.ov2)}</b></td><td class="num ${trCls(P.otrend)}"><b>${sgnM(P.odm)}</b></td><td class="num ${trCls(P.otrend)}"><b>${sgn(P.odp)}</b></td><td>${stPill(P.odp,P.otrend)}</td></tr>`:''}</tbody></table></div>`;
   if(D.progChart)h+=`<div class="as-chart" style="max-width:620px"><h4>Period 1 vs Period 2 performance comparison</h4>${D.progChart}</div>`;
   h+=`<div class="kpis">${[[P.odp!=null?sgn(P.odp)+(P.odm!=null?' ('+sgnM(P.odm)+')':''):'—','Overall change · مقدار التغير'],[P.higher,'Higher period · الفترة الأعلى'],[P.upTxt,'Progress areas · مواطن التقدم'],[P.dnTxt,'Decline areas · مواطن الهبوط']].map(k=>`<div class="kpi"><b style="font-size:1.05rem">${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('')}</div><p>${esc(P.insight)}</p><p class="muted">Period 1 and Period 2 assess different units; the percentages show score movement between periods.</p>`}
+ if(only)return h;
  if(D.byTest.length)h+=`<h3>Strengths and areas for improvement</h3><div class="two">${D.byTest.map(b=>`<div><b>${esc(b.test)}</b><p><span class="k">Strengths:</span> ${esc(b.strong.join('; ')||'No section at 80% or above yet.')}</p><p><span class="k">Weaknesses:</span> ${esc(b.weak.join('; ')||'No section below 60%.')}</p></div>`).join('')}</div>`;
  if(D.skillRows.length)h+=`<h3>Skill analysis</h3><div class="scroll"><table><thead><tr><th>Test</th><th>Skill assessed</th><th>Marks</th><th>%</th><th>Interpretation</th><th>Next step</th></tr></thead><tbody>${D.skillRows.map(r=>`<tr><td>${esc(r.test)}</td><td>${esc(r.skill)}</td><td class="num">${esc(r.marks)}</td><td class="num">${esc(r.pct)}</td><td>${esc(r.interp)}</td><td>${esc(r.next)}</td></tr>`).join('')}</tbody></table></div>`;
  if(D.plan)h+=`<h3>Readiness and individual plan</h3><table><tbody>${D.plan.map(r=>`<tr><td class="k">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table><p class="muted">Recommendation for teacher review.</p>`;
  return h}
 function reportHTML(R){
  const id='asr'+(++seq);reports[id]=R;
- let h=`<div class="as-report" id="${id}" dir="ltr" lang="en"><div class="as-head"><div><span class="as-eyebrow">${R.kind==='student'?'STUDENT REPORT':'CLASS REPORT'} · AJYAL AL-MAWAHIB SCHOOLS</span><h2>${esc(R.title)}${R.kind==='student'&&R.s.ar?` <small dir="rtl" lang="ar">${esc(R.s.ar)}</small>`:''}</h2><p class="muted">${esc(R.sub)}</p></div>`;
+ let h=`<div class="as-report" id="${id}" dir="ltr" lang="en"><div class="as-head"><div><span class="as-eyebrow">${R.kind==='student'?'STUDENT REPORT':R.kind==='cprog'?'CLASS PROGRESS REPORT':'CLASS REPORT'} · AJYAL AL-MAWAHIB SCHOOLS</span><h2>${esc(R.title)}${R.kind==='student'&&R.s.ar?` <small dir="rtl" lang="ar">${esc(R.s.ar)}</small>`:''}</h2><p class="muted">${esc(R.sub)}</p></div>`;
  h+=`<div class="as-btns"><button class="dl" data-as="pdf" data-rep="${id}">⬇ Download PDF</button><button class="as-b" data-as="print" data-rep="${id}">Print</button><button class="as-b" data-as="copy" data-rep="${id}">Copy text</button></div></div>`;
  h+=`<div class="kpis">${kpis(R).map(k=>`<div class="kpi"><span>${k[0]}</span><b${k[3]?` style="color:${k[3]}"`:''}>${esc(k[1])}</b><span>${esc(k[2])}</span></div>`).join('')}</div>`;
  h+=`<h3>Analysis</h3>${R.P.map(p=>`<p>${esc(p)}</p>`).join('')}`;
  const ch=R.charts;
- if(ch.bar||ch.radar){h+=`<h3>Charts</h3><div class="two">${ch.bar?`<div class="as-chart"><h4>${R.kind==='student'?'Student and class average by test':R.cmp&&R.p===2?'First and Second Period by test':'Class average by test'}</h4>${ch.bar}</div>`:''}${ch.radar?`<div class="as-chart"><h4>Skill areas (radar)</h4>${ch.radar}</div>`:''}</div>`}
+ if(ch.bar||ch.radar){h+=`<h3>Charts</h3><div class="two">${ch.bar?`<div class="as-chart"><h4>${R.kind==='student'?'Student and class average by test':R.kind==='cprog'?'Class average, Period 1 vs Period 2':R.cmp&&R.p===2?'First and Second Period by test':'Class average by test'}</h4>${ch.bar}</div>`:''}${ch.radar?`<div class="as-chart"><h4>Skill areas (radar)</h4>${ch.radar}</div>`:''}</div>`}
  if(ch.cmp)h+=`<div class="as-chart" style="max-width:560px"><h4>First and Second Period by test</h4>${ch.cmp}</div>`;
  if(ch.secs)h+=`<div class="as-chart"><h4>Score by question</h4>${ch.secs}</div>`;
  if(ch.lv)h+=`<div class="as-chart" style="max-width:720px"><h4>Students by level</h4>${ch.lv}</div>`;
- if(R.kind==='class'&&R.K.assessed){h+=`<div class="two"><div><h4>Top ${R.top.length}</h4><ol>${R.top.map(s=>`<li>${esc(s.name)} <small>${fp(s.overall)}</small></li>`).join('')}</ol></div><div><h4>Below 60% (need support)</h4>${R.sup.length?`<ul>${R.sup.map(s=>`<li>${esc(s.name)} <small>${fp(s.overall)}</small></li>`).join('')}</ul>`:'<p class="muted">No student is below 60%.</p>'}</div></div>`}
+ if(R.kind==='cprog'&&R.rows.length)h+=`<h3>Student by student</h3><div class="scroll"><table><thead><tr><th>Student</th><th>Period 1 · الأولى</th><th>Period 2 · الثانية</th><th>% change</th><th>Status / الحالة</th></tr></thead><tbody>${R.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${fp(r.ov1)}</td><td class="num">${fp(r.ov2)}</td><td class="num ${trCls(r.otrend)}">${sgn(r.odp)}</td><td>${stPill(r.odp,r.otrend)}</td></tr>`).join('')}</tbody></table></div><p class="muted">Only tests with a score in both periods are compared. Period 1 and Period 2 assess different units.</p>`;
+ if(R.kind==='class'&&R.K&&R.K.assessed){h+=`<div class="two"><div><h4>Top ${R.top.length}</h4><ol>${R.top.map(s=>`<li>${esc(s.name)} <small>${fp(s.overall)}</small></li>`).join('')}</ol></div><div><h4>Below 60% (need support)</h4>${R.sup.length?`<ul>${R.sup.map(s=>`<li>${esc(s.name)} <small>${fp(s.overall)}</small></li>`).join('')}</ul>`:'<p class="muted">No student is below 60%.</p>'}</div></div>`}
  if(R.D)h+=detailHTML(R);
- if(R.tips.length)h+=`<h3>Recommendations</h3><ul>${R.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
- if(R.D&&R.D.imgs.length)h+=`<h3>Test papers · أوراق الاختبار</h3>${R.D.imgs.map(x=>`<details class="paper" open><summary>Test paper: ${esc(x.t)}</summary><a href="${esc(x.src)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(x.src)}" alt="Scanned paper: ${esc(x.t)}"></a></details>`).join('')}`;
+ if(R.tips.length&&!(R.opt&&R.opt.progress&&!R.opt.detail))h+=`<h3>Recommendations</h3><ul>${R.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+ if(R.D&&R.D.imgs.length&&!R.opt.progress)h+=`<h3>Test papers · أوراق الاختبار</h3>${R.D.imgs.map(x=>`<details class="paper" open><summary>Test paper: ${esc(x.t)}</summary><a href="${esc(x.src)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(x.src)}" alt="Scanned paper: ${esc(x.t)}"></a></details>`).join('')}`;
  if(R.kind==='student'&&R.opt.parent){const m=parentMsg(R);if(m)h+=`<h3>Message to parent</h3><p class="as-msg">${esc(m).replace(/\n/g,'<br>')}</p><p class="muted" dir="rtl" lang="ar">الرسالة دي نص بتنسخه وتبعته بنفسك، المساعد مش بيبعت حاجة لحد.</p>`}
  h+=`<p class="muted">Results come from this page only. Missing results are never counted as zero.</p></div>`;
  return h;
 }
 function plainText(R){
  let t=`${R.kind==='student'?'Student report':'Class report'}: ${R.title}\n${R.sub}\n\n`+kpis(R).map(k=>`${k[0]}: ${k[1]} (${k[2]})`).join('\n')+'\n\n'+R.P.join('\n')+'\n';
- if(R.kind==='class'&&R.K.assessed)t+=`\nTop students:\n${R.top.map((s,k)=>`${k+1}. ${s.name} ${fp(s.overall)}`).join('\n')}\n\nBelow 60%:\n${R.sup.map(s=>`- ${s.name} ${fp(s.overall)}`).join('\n')||'- none'}\n`;
+ if(R.kind==='cprog'&&R.rows.length)t+=`\nStudent by student:\n${R.rows.map(r=>`- ${r.name}: ${fp(r.ov1)} → ${fp(r.ov2)} (${sgn(r.odp)})`).join('\n')}\n`;
+ if(R.kind==='class'&&R.K&&R.K.assessed)t+=`\nTop students:\n${R.top.map((s,k)=>`${k+1}. ${s.name} ${fp(s.overall)}`).join('\n')}\n\nBelow 60%:\n${R.sup.map(s=>`- ${s.name} ${fp(s.overall)}`).join('\n')||'- none'}\n`;
  if(R.D){const D=R.D;t+=`\nResults in detail:\n${D.results.map(r=>`- ${r.short}: ${r.earned!=null?fm(r.earned)+'/'+fm(r.max)+' ('+fp(r.pct)+')':'No data'}, ${r.level}, class ${fp(r.classMean)}, z ${r.z==null?'—':fm(r.z)}, percentile ${fp(r.pr)}`).join('\n')}\n`;
   if(D.prog&&!D.prog.none){const P=D.prog;t+=`\nPeriod 1 vs Period 2 Progress & Change:\n${P.items.map(x=>`- ${x.short}: ${fp(x.p1p)} → ${fp(x.p2p)} (${sgn(x.dp)})`).join('\n')}\nOverall change: ${sgn(P.odp)} · Higher period: ${P.higher}\nProgress areas: ${P.upTxt} · Decline areas: ${P.dnTxt}\n${P.insight}\n`}
   if(D.plan)t+=`\nReadiness and individual plan:\n${D.plan.map(r=>`- ${r[0]}: ${r[1]}`).join('\n')}\n`}
@@ -317,12 +340,17 @@ async function makePDF(id){
  const fin=()=>{if(!cv)return;ctx.direction='ltr';ctx.textAlign='center';ctx.fillStyle='#5b6675';ctx.font='20px Tahoma, Arial';ctx.fillText(`Created by Mr. Hamada Dife  •  ${imgs.length+1}`,W/2,H-55);const b=atob(cv.toDataURL('image/jpeg',.93).split(',')[1]);imgs.push(Uint8Array.from(b,c=>c.charCodeAt(0)));cv=null};
  const page=()=>{fin();cv=document.createElement('canvas');cv.width=W;cv.height=H;ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle=C1;ctx.fillRect(0,0,W,14);
   if(logo&&logo.naturalWidth){const r=Math.min(120/logo.naturalWidth,120/logo.naturalHeight);ctx.drawImage(logo,L-10,34,logo.naturalWidth*r,logo.naturalHeight*r)}
-  ctx.direction='ltr';ctx.textAlign='left';ctx.fillStyle='#1b2430';ctx.font='bold 34px Tahoma, Arial';ctx.fillText('Ajyal Al-Mawahib Schools',230,80);ctx.font='bold 27px Tahoma, Arial';ctx.fillStyle=C1;ctx.fillText((R.kind==='student'?'Student report · ':'Class report · ')+R.title,230,124);ctx.font='21px Tahoma, Arial';ctx.fillStyle='#5b6675';ctx.fillText(R.sub,230,160);
+  ctx.direction='ltr';ctx.textAlign='left';ctx.fillStyle='#1b2430';ctx.font='bold 34px Tahoma, Arial';ctx.fillText('Ajyal Al-Mawahib Schools',230,80);ctx.font='bold 27px Tahoma, Arial';ctx.fillStyle=C1;ctx.fillText((R.kind==='student'?'Student report · ':R.kind==='cprog'?'Class progress · ':'Class report · ')+R.title,230,124);ctx.font='21px Tahoma, Arial';ctx.fillStyle='#5b6675';ctx.fillText(R.sub,230,160);
   ctx.fillStyle='#d9dee6';ctx.fillRect(L,188,X-L,2);y=215};
  const need=h=>{if(!cv||y+h>H-100)page()};
  const text=(s,size=22,color='#1b2430',bold=false,gap=1.5)=>{ctx.font=(bold?'bold ':'')+size+'px Tahoma, Arial';const words=String(s).split(/\s+/),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(ctx.measureText(t).width>X-L&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);for(const ln of lines){need(size*gap);ctx.font=(bold?'bold ':'')+size+'px Tahoma, Arial';ctx.fillStyle=color;ctx.direction='ltr';ctx.textAlign='left';ctx.fillText(ln,L,y+size);y+=size*gap}};
  const head=s=>{y+=12;need(70);text(s,28,C1,true,1.45);y+=4};
  const pic=async(svg,label,wFrac=1,ratio)=>{if(!svg)return;const im=await svgImg(svg);const w=(X-L)*wFrac,h=w*(im.height/im.width);need(h+40);ctx.fillStyle='#5b6675';ctx.font='20px Tahoma, Arial';ctx.textAlign='left';ctx.fillText(label,L,y+20);y+=30;ctx.drawImage(im,L,y,w,h);y+=h+12};
+  const table=(cols,rows,boldLast)=>{const total=cols.reduce((a,c)=>a+c[1],0),sc=(X-L)/total;const ws=cols.map(c=>c[1]*sc);
+   const wrap=(s,w,font)=>{ctx.font=font;const words=String(s).split(/\s+/),out=[];let cur='';for(const wd of words){const t=cur?cur+' '+wd:wd;if(ctx.measureText(t).width>w-12&&cur){out.push(cur);cur=wd}else cur=t}if(cur)out.push(cur);return out.length?out:['']};
+   const row=(cells,hd,bold,color)=>{const font=(hd||bold?'bold ':'')+(hd?15:16)+'px Tahoma, Arial';const ls=cells.map((c,j)=>wrap(c,ws[j],font));const rh=Math.max(...ls.map(l=>l.length))*21+14;if(!cv||y+rh>H-100){page();if(!hd)row(cols.map(c=>c[0]),true)}
+    if(hd){ctx.fillStyle='#f2f4f7';ctx.fillRect(L,y,X-L,rh)}let x=L;ls.forEach((l,j)=>{ctx.font=font;ctx.fillStyle=hd?'#5b6675':(color&&color[j])||'#1b2430';ctx.direction='ltr';ctx.textAlign='left';l.forEach((ln,k)=>ctx.fillText(ln,x+6,y+22+k*21));x+=ws[j]});ctx.strokeStyle='#d9dee6';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,y+rh);ctx.lineTo(X,y+rh);ctx.stroke();y+=rh};
+   need(80);row(cols.map(c=>c[0]),true);rows.forEach((r,k)=>row(r.cells||r,false,boldLast&&k===rows.length-1,r.color));y+=10};
  page();
  const K=kpis(R),bw=(X-L-20*(K.length-1))/K.length;
  K.forEach((b,i)=>{const bx=L+i*(bw+20);ctx.strokeStyle='#d9dee6';ctx.lineWidth=2;ctx.strokeRect(bx,y,bw,120);ctx.direction='ltr';ctx.textAlign='left';ctx.fillStyle='#5b6675';ctx.font='19px Tahoma, Arial';ctx.fillText(b[0],bx+16,y+32);ctx.fillStyle=b[3]||'#1b2430';ctx.font='bold 36px Tahoma, Arial';ctx.fillText(b[1],bx+16,y+78);ctx.fillStyle='#5b6675';ctx.font='17px Tahoma, Arial';ctx.fillText(b[2].length>26?b[2].slice(0,25)+'…':b[2],bx+16,y+106)});y+=145;
@@ -334,14 +362,11 @@ async function makePDF(id){
  if(ch.cmp)await pic(ch.cmp,'First and Second Period by test',0.62);
  if(ch.secs)await pic(ch.secs,'Score by question',0.9);
  if(ch.lv)await pic(ch.lv,'Students by level',0.8);
- if(R.kind==='class'&&R.K.assessed){head('Top students');R.top.forEach((s,k)=>text(`${k+1}. ${s.name} – ${fp(s.overall)}`,21));head('Below 60% (need support)');if(R.sup.length)R.sup.forEach(s=>text(`• ${s.name} – ${fp(s.overall)}`,21));else text('No student is below 60%.',21,'#5b6675')}
+ if(R.kind==='cprog'&&R.rows.length){head('Student by student');const col=t=>t==='up'?'#1f7a4d':t==='down'?'#b3382c':'#a86a00';table([['Student',3],['Period 1',1.3],['Period 2',1.3],['% change',1.2],['Status',1.8]],R.rows.map(r=>({cells:[r.name,fp(r.ov1),fp(r.ov2),sgn(r.odp),r.otrend==='up'?'▲ Progress':r.otrend==='down'?'▼ Decline':'● Stable'],color:[0,0,0,col(r.otrend),col(r.otrend)]})));text('Only tests with a score in both periods are compared. Period 1 and Period 2 assess different units.',17,'#5b6675')}
+ if(R.kind==='class'&&R.K&&R.K.assessed){head('Top students');R.top.forEach((s,k)=>text(`${k+1}. ${s.name} – ${fp(s.overall)}`,21));head('Below 60% (need support)');if(R.sup.length)R.sup.forEach(s=>text(`• ${s.name} – ${fp(s.overall)}`,21));else text('No student is below 60%.',21,'#5b6675')}
  if(R.D){const D=R.D;
-  const table=(cols,rows,boldLast)=>{const total=cols.reduce((a,c)=>a+c[1],0),sc=(X-L)/total;const ws=cols.map(c=>c[1]*sc);
-   const wrap=(s,w,font)=>{ctx.font=font;const words=String(s).split(/\s+/),out=[];let cur='';for(const wd of words){const t=cur?cur+' '+wd:wd;if(ctx.measureText(t).width>w-12&&cur){out.push(cur);cur=wd}else cur=t}if(cur)out.push(cur);return out.length?out:['']};
-   const row=(cells,hd,bold,color)=>{const font=(hd||bold?'bold ':'')+(hd?15:16)+'px Tahoma, Arial';const ls=cells.map((c,j)=>wrap(c,ws[j],font));const rh=Math.max(...ls.map(l=>l.length))*21+14;if(!cv||y+rh>H-100){page();if(!hd)row(cols.map(c=>c[0]),true)}
-    if(hd){ctx.fillStyle='#f2f4f7';ctx.fillRect(L,y,X-L,rh)}let x=L;ls.forEach((l,j)=>{ctx.font=font;ctx.fillStyle=hd?'#5b6675':(color&&color[j])||'#1b2430';ctx.direction='ltr';ctx.textAlign='left';l.forEach((ln,k)=>ctx.fillText(ln,x+6,y+22+k*21));x+=ws[j]});ctx.strokeStyle='#d9dee6';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,y+rh);ctx.lineTo(X,y+rh);ctx.stroke();y+=rh};
-   need(80);row(cols.map(c=>c[0]),true);rows.forEach((r,k)=>row(r.cells||r,false,boldLast&&k===rows.length-1,r.color));y+=10};
-  head('Results in detail');table([['Test',3],['Earned',1],['Out of',1],['%',1],['Level',2],['Class avg',1.2],['z-score',1],['Percentile',1.2]],D.results.map(r=>[r.name,r.earned!=null?fm(r.earned):r.absent?'Absent':'No data',fm(r.max),fp(r.pct),r.level,fp(r.classMean),r.z==null?'—':fm(r.z),fp(r.pr)]));
+  const only=R.opt.progress&&!R.opt.detail;
+  if(!only){head('Results in detail');table([['Test',3],['Earned',1],['Out of',1],['%',1],['Level',2],['Class avg',1.2],['z-score',1],['Percentile',1.2]],D.results.map(r=>[r.name,r.earned!=null?fm(r.earned):r.absent?'Absent':'No data',fm(r.max),fp(r.pct),r.level,fp(r.classMean),r.z==null?'—':fm(r.z),fp(r.pr)]))}
   head('Period 1 vs Period 2 Progress & Change Analysis');const P=D.prog;
   if(!P||P.none)text('No First Period Test scores are recorded for this student, so the comparison is not available yet.',20,'#5b6675');
   else{const col=t=>t==='up'?'#1f7a4d':t==='down'?'#b3382c':t==='same'?'#a86a00':'#1b2430';const st=(dp,t)=>dp==null||t==='none'?'No P1/P2 pair':t==='up'?'▲ Progress ('+sgn(dp)+')':t==='down'?'▼ Decline ('+sgn(dp)+')':'● Stable (0%)';
@@ -350,14 +375,14 @@ async function makePDF(id){
    table([['Test',1.6],['Period 1',2],['Period 2',2],['Mark change',1.3],['% change',1.2],['Status',2.2]],rows,P.odp!=null);
    if(D.progChart)await pic(D.progChart,'Period 1 vs Period 2 performance comparison',0.62);
    [['Overall change',P.odp!=null?sgn(P.odp)+(P.odm!=null?' ('+sgnM(P.odm)+')':''):'—'],['Higher period',P.higher.replace(/ \(.*\)/,'')],['Progress areas',P.upTxt],['Decline areas',P.dnTxt]].forEach(k=>text(k[0]+': '+k[1],20));text(P.insight,20,'#1b2430',true);text('Period 1 and Period 2 assess different units; the percentages show score movement between periods.',17,'#5b6675')}
-  if(D.byTest.length){head('Strengths and areas for improvement');D.byTest.forEach(b=>{text(b.test,21,'#1b2430',true);text('Strengths: '+(b.strong.join('; ')||'No section at 80% or above yet.'),19,'#1f7a4d');text('Weaknesses: '+(b.weak.join('; ')||'No section below 60%.'),19,'#b3382c');y+=4})}
-  if(D.skillRows.length){head('Skill analysis');table([['Test',1.2],['Skill assessed',2.6],['Marks',1],['%',0.9],['Interpretation',3],['Next step',2.3]],D.skillRows.map(r=>[r.test,r.skill,r.marks,r.pct,r.interp,r.next]))}
-  if(D.plan){head('Readiness and individual plan');table([['Item',1],['Plan',4]],D.plan)}
+  if(!only&&D.byTest.length){head('Strengths and areas for improvement');D.byTest.forEach(b=>{text(b.test,21,'#1b2430',true);text('Strengths: '+(b.strong.join('; ')||'No section at 80% or above yet.'),19,'#1f7a4d');text('Weaknesses: '+(b.weak.join('; ')||'No section below 60%.'),19,'#b3382c');y+=4})}
+  if(!only&&D.skillRows.length){head('Skill analysis');table([['Test',1.2],['Skill assessed',2.6],['Marks',1],['%',0.9],['Interpretation',3],['Next step',2.3]],D.skillRows.map(r=>[r.test,r.skill,r.marks,r.pct,r.interp,r.next]))}
+  if(!only&&D.plan){head('Readiness and individual plan');table([['Item',1],['Plan',4]],D.plan)}
  }
- if(R.tips.length){head('Recommendations');R.tips.forEach(t=>{text('• '+t,21);y+=3})}
+ if(R.tips.length&&!(R.opt&&R.opt.progress&&!R.opt.detail)){head('Recommendations');R.tips.forEach(t=>{text('• '+t,21);y+=3})}
  if(R.kind==='student'&&R.opt.parent){const m=parentMsg(R);if(m){need(70+m.split('\n').length*66);head('Message to parent');m.split('\n').forEach(l=>text(l,21))}}
  y+=10;text('Results come from the school report page only. Missing results are never counted as zero.',17,'#5b6675');
- if(R.D&&R.D.imgs.length){for(const im of R.D.imgs){try{const el=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=im.src});page();text('Test paper: '+im.t,22,C1,true);const mw=X-L,mh=H-100-y-10,r=Math.min(mw/el.naturalWidth,mh/el.naturalHeight);ctx.drawImage(el,L+(mw-el.naturalWidth*r)/2,y+5,el.naturalWidth*r,el.naturalHeight*r);y=H-100}catch(e){}}}
+ if(R.D&&R.D.imgs.length&&!R.opt.progress){for(const im of R.D.imgs){try{const el=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=im.src});page();text('Test paper: '+im.t,22,C1,true);const mw=X-L,mh=H-100-y-10,r=Math.min(mw/el.naturalWidth,mh/el.naturalHeight);ctx.drawImage(el,L+(mw-el.naturalWidth*r)/2,y+5,el.naturalWidth*r,el.naturalHeight*r);y=H-100}catch(e){}}}
  fin();
  const blob=pdfFromPages(imgs),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=`Ajyal-${R.c}-${R.title.replace(/[^\p{L}\p{N}]+/gu,'_')}-Period${R.p}.pdf`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -386,7 +411,7 @@ const css=document.createElement('style');css.textContent=`
 #tab-as .as-help li{margin:3px 0}
 @media print{body.as-printing .tabs,body.as-printing #tab-p1,body.as-printing #tab-p2,body.as-printing .as-box,body.as-printing .as-u,body.as-printing .as-bot,body.as-printing #chatfab,body.as-printing #chat{display:none!important}body.as-printing .as-report{display:none}body.as-printing .as-report.as-print-me{display:block;border:0}body.as-printing .as-btns{display:none}}
 `;document.head.appendChild(css);
-const EX=['تقرير مفصل عن عمر 6B','تقرير عمر 6B الفترة الثانية','تقرير فصل 6A الفترة الأولى','قارن عمر بين الفترتين مع رسالة لولي الأمر','مين محتاج دعم في 5A','أفضل 5 في 6B','مساعدة'];
+const EX=['تقرير مفصل عن عمر 6B','تقرير عمر 6B الفترة الثانية','تقرير فصل 6A الفترة الأولى','تحليل التغير بين الفترتين لعمر 6B','تحليل التغير بين الفترتين 6B','مين محتاج دعم في 5A','أفضل 5 في 6B','مساعدة'];
 panel.innerHTML=`<div class="wrap"><section class="as-box" lang="ar"><h2>✦ المساعد الذكي للتقارير</h2><p class="muted">اكتب طلبك بالعربي. المساعد بيقرا النتايج اللي على الصفحة دي بس، وبيطلع تقرير بالإنجليزي برسوم بيانية وملف PDF. مش بيغير أي درجة، ومش بيبعت حاجة لحد.</p>
 <form class="as-row" id="asForm"><textarea id="asIn" rows="2" placeholder="مثال: تقرير عمر 6B الفترة الثانية" aria-label="اكتب طلبك"></textarea><button class="as-send" type="submit">إرسال</button></form>
 <div class="chips" id="asChips">${EX.map(e=>`<button type="button" data-ex="${esc(e)}">${esc(e)}</button>`).join('')}</div></section><div class="as-log" id="asLog"></div></div>`;
@@ -397,7 +422,7 @@ const bot=(html,raw)=>{if(!turn)newTurn();const d=document.createElement('div');
 function helpHTML(){return `<b>أقدر أعمل:</b><ul class="as-help">
 <li><b>تقرير طالب:</b> «تقرير عمر 6B الفترة الثانية» أو «تقرير خالد الفترة الأولى».</li>
 <li><b>تقرير مفصل:</b> «تقرير مفصل عن عمر 6B»: التقرير كامل، بجدول النتايج التفصيلي وتحليل التغير والتطور بين الفترتين والخطة الفردية وأوراق الاختبار.</li>
-<li><b>مقارنة الفترتين:</b> «قارن عمر بين الفترتين».</li>
+<li><b>تحليل التغير والتطور بين الفترتين:</b> لطالب «تحليل التغير بين الفترتين لعمر 6B»، أو لفصل كامل «تحليل التغير بين الفترتين 6B».</li>
 <li><b>تقرير فصل:</b> «تقرير فصل 6A الفترة الأولى».</li>
 <li><b>مين محتاج دعم:</b> «مين محتاج دعم في 5A».</li>
 <li><b>الأوائل:</b> «أفضل 5 في 6B».</li>
@@ -405,13 +430,13 @@ function helpHTML(){return `<b>أقدر أعمل:</b><ul class="as-help">
 <p class="muted">لو مقلتش الفترة، بطلع تقرير الفترة الثانية مع مقارنة بالأولى. التقرير بيتعمل بالإنجليزي، وتقدر تنزله PDF أو تطبعه أو تنسخه. المساعد مش بيضيف ولا بيعدل درجات، لأن الدرجات متسجلة جوه الصفحة نفسها.</p>`}
 function pickHTML(ms,text){return `لقيت أكتر من طالب بالاسم ده. تقصد مين؟<div class="as-pick">${ms.slice(0,12).map(m=>`<button type="button" class="as-b" data-pick="${esc(m.c+'|'+(m.i1||'')+'|'+(m.i2||''))}" data-text="${esc(text)}">${esc(m.name)}${m.ar?' · '+esc(m.ar):''} (${m.c})</button>`).join('')}</div>`}
 function runStudent(m,text){
- const per=periodOf(text),opt={parent:/ولي ال?امر|لولي|parent/.test(nrm(text)),both:per==='both',detail:/مفصل|تفصيلي|بالتفصيل|تفصيل|كامل|detail|full/.test(nrm(text))};
+ const per=periodOf(text),opt={parent:/ولي ال?امر|لولي|parent/.test(nrm(text)),both:per==='both',detail:/مفصل|تفصيلي|بالتفصيل|تفصيل|كامل|detail|full/.test(nrm(text)),progress:PROG.test(nrm(text))};
  const p=per===1?1:2;
  if(p===2&&!m.i2){bot(`مش لاقي ${esc(m.name)} في بيانات الفترة الثانية، فهطلعلك تقرير الفترة الأولى.`);}
  const pp=p===2&&!m.i2?1:p===1&&!m.i1?2:p;
  if(p===1&&!m.i1)bot(`مش لاقي ${esc(m.name)} في الفترة الأولى، فهطلعلك تقرير الفترة الثانية.`);
  const R=studentReport(m,pp,{...opt,both:true});if(!R){bot('معنديش نتايج للطالب ده.');return}
- bot(`ده ${opt.detail?'التقرير المفصل لـ':'تقرير'} <b>${esc(R.s.name)}</b> (${m.c}) · ${PERIOD_NAME[pp]}.`);bot(reportHTML(R),true);
+ bot(`ده ${opt.detail?'التقرير المفصل لـ':opt.progress?'تحليل التغير والتطور بين الفترتين لـ':'تقرير'} <b>${esc(R.s.name)}</b> (${m.c})${opt.progress&&!opt.detail?'':' · '+PERIOD_NAME[pp]}.`);bot(reportHTML(R),true);
 }
 function handle(raw){
  const text=raw.trim();if(!text)return;userMsg(text);
@@ -419,6 +444,10 @@ function handle(raw){
  if(/^(مساعده|help|\?|ازاي|بتعمل ايه)/.test(t)){bot(helpHTML());return}
  const wantSupport=/محتاج|محتاجين|دعم|ضعاف|الضعاف|ضعيف|متعثر|support|at risk/.test(t),wantTop=/افضل|الاوائل|اوائل|المتفوقين|top|best/.test(t);
  const isClass=/فصل|الفصل|كلاس|class/.test(t);
+ if(PROG.test(t)&&!wantSupport&&!wantTop&&!queryTokens(text).length){
+  if(cls){const R=classProgress(cls);bot(`ده تحليل التغير والتطور بين الفترتين لفصل <b>${cls}</b>. لو عايزه لطالب واحد، اكتب اسمه.`);bot(reportHTML(R),true);return}
+  const sm=CLASSES.map(c=>{const R=classProgress(c);return `<li dir="ltr" style="text-align:left">${c}: ${fp(R.ov1)} → ${fp(R.ov2)} (${sgn(R.odp)}) · ▲ ${R.up.length} · ▼ ${R.dn.length}</li>`}).join('');
+  bot(`<b>التغير بين الفترتين في الفصول الثلاثة:</b><ul>${sm}</ul>اكتب الفصل عشان أطلعلك التحليل الكامل بالرسم والجدول (مثال: «تحليل التغير بين الفترتين 6B»)، أو اسم الطالب (مثال: «تحليل التغير بين الفترتين لعمر 6B»).`);return}
  if(wantSupport||wantTop||(isClass&&cls&&!queryTokens(text).length)){
   if(!cls){bot('قولي الفصل: 5A أو 6A أو 6B.');return}
   const p=per===1?1:2,nm=/(\d+)/.exec(digits(text).replace(/(5|6)\s*[aAbB]/g,''));const n=nm?Math.min(20,Math.max(1,+nm[1])):5;
